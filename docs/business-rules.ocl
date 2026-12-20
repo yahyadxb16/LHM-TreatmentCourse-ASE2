@@ -1,0 +1,175 @@
+-- OCL 2.x expressions against the ASE1 domain model, refined for the Java prototype.
+-- Model mapping: Date is a UML datatype exposing isBefore(other : Date) : Boolean,
+-- corresponding to Java LocalDate. Monetary values are Real, mapped to BigDecimal.
+-- Java accessor names getX()/isX() expose modeled property x.
+-- Optional references: actualEnd, finalCost, agreedEstimate, history, pendingChange.
+-- Ordered collections: services, estimates, assignments, restartFees, payments.
+
+context TreatmentCourse
+inv ExactlyOneClient:
+    not self.client.oclIsUndefined()
+inv ValidDateRange:
+    not self.expectedEnd.isBefore(self.startDate)
+inv UniqueServiceIds:
+    self.services->isUnique(s | s.serviceId)
+inv ActiveHasServices:
+    (self.status = CourseStatus::ACTIVE or self.status = CourseStatus::COMPLETED)
+    implies self.services->notEmpty()
+inv HistoryReviewedBeforeActivation:
+    (self.status = CourseStatus::ACTIVE or self.status = CourseStatus::COMPLETED)
+    implies self.historyReviewed
+inv ActiveHasAcceptedEstimate:
+    if self.status = CourseStatus::ACTIVE or self.status = CourseStatus::COMPLETED
+    then
+        if self.agreedEstimate.oclIsUndefined() then false
+        else self.agreedEstimate.approval = ApprovalStatus::ACCEPTED and
+             self.agreedEstimate.services = self.services and
+             self.agreedEstimate.restartFees = self.restartFees->collect(f | f.amount)->sum()
+        endif
+    else true
+    endif
+inv CompletionValues:
+    if self.status = CourseStatus::COMPLETED
+    then not self.actualEnd.oclIsUndefined() and not self.finalCost.oclIsUndefined()
+    else self.actualEnd.oclIsUndefined() and self.finalCost.oclIsUndefined()
+    endif
+inv CompletedCostAndDateValid:
+    if self.status = CourseStatus::COMPLETED
+    then self.finalCost >= 0 and not self.actualEnd.isBefore(self.startDate)
+    else true
+    endif
+inv UniqueRestartEvent:
+    self.restartFees->isUnique(f | f.eventId)
+inv UniquePaymentId:
+    self.payments->isUnique(p | p.paymentId)
+inv AssignmentReferencesOnePractitioner:
+    self.assignments->forAll(a | not a.practitioner.oclIsUndefined())
+
+context TreatmentCourse::activate()
+pre ActivateDraftOnly:
+    self.status = CourseStatus::DRAFT
+pre HistoryReviewed:
+    self.historyReviewed
+pre ApprovedEstimate:
+    if self.agreedEstimate.oclIsUndefined() then false
+    else self.agreedEstimate.approval = ApprovalStatus::ACCEPTED and
+         self.agreedEstimate.services = self.services and self.services->notEmpty()
+    endif
+post ActiveAfterActivation:
+    self.status = CourseStatus::ACTIVE
+
+context TreatmentCourse::approveEstimate(estimateId : String)
+pre PendingDraftEstimate:
+    if self.estimates->isEmpty() then false
+    else self.status = CourseStatus::DRAFT and self.historyReviewed and
+         self.services->notEmpty() and
+         self.estimates->last().approval = ApprovalStatus::PENDING and
+         self.estimates->last().estimateId = estimateId and
+         self.estimates->last().services = self.services
+    endif
+post AcceptedExactEstimate:
+    self.status = CourseStatus::ACTIVE and
+    self.agreedEstimate.estimateId = estimateId and
+    self.agreedEstimate.approval = ApprovalStatus::ACCEPTED
+
+context TreatmentCourse::rejectEstimate(estimateId : String)
+pre PendingDraftEstimate:
+    self.status = CourseStatus::DRAFT and self.estimates->notEmpty() and
+    self.estimates->last().approval = ApprovalStatus::PENDING and
+    self.estimates->last().estimateId = estimateId
+post RejectLeavesDraft:
+    self.status = CourseStatus::DRAFT and
+    self.services = self.services@pre and
+    self.estimates->last().approval = ApprovalStatus::REJECTED
+
+context TreatmentCourse::proposeChange(change : CourseChange, proposed : CostEstimate)
+pre EditableActiveCourse:
+    self.status = CourseStatus::ACTIVE and self.pendingChange.oclIsUndefined()
+pre ValidProposedServices:
+    change.services->notEmpty() and change.services->isUnique(s | s.serviceId)
+pre ValidProposedDuration:
+    not change.expectedEnd.isBefore(self.startDate)
+post ChangedCostRequiresClientDecision:
+    if proposed.total <> self.agreedEstimate@pre.total then
+        self.pendingChange = change and self.services = self.services@pre and
+        self.expectedEnd = self.expectedEnd@pre and self.agreedEstimate = self.agreedEstimate@pre
+    else
+        self.pendingChange.oclIsUndefined() and self.services = change.services and
+        self.expectedEnd = change.expectedEnd and self.agreedEstimate.approval = ApprovalStatus::ACCEPTED
+    endif
+
+context TreatmentCourse::decideChange(estimateId : String, accepted : Boolean)
+pre PendingAmendment:
+    self.status = CourseStatus::ACTIVE and not self.pendingChange.oclIsUndefined()
+pre PendingEstimateIdentity:
+    if self.estimates->isEmpty() then false
+    else self.estimates->last().approval = ApprovalStatus::PENDING and
+         self.estimates->last().estimateId = estimateId
+    endif
+post DecisionClearsProposal:
+    self.pendingChange.oclIsUndefined()
+post RejectedChangeRetainsAgreedPlan:
+    not accepted implies
+      self.services = self.services@pre and
+      self.expectedEnd = self.expectedEnd@pre and
+      self.agreedEstimate = self.agreedEstimate@pre
+post ApprovedChangeAppliesProposal:
+    accepted implies
+      self.services = self.pendingChange@pre.services and
+      self.expectedEnd = self.pendingChange@pre.expectedEnd and
+      self.agreedEstimate.approval = ApprovalStatus::ACCEPTED
+
+context TreatmentCourse::cancel()
+pre CancelActiveOnly:
+    self.status = CourseStatus::ACTIVE
+post CancelledAfterCancel:
+    self.status = CourseStatus::CANCELLED
+post RetainServices:
+    self.services = self.services@pre
+
+context TreatmentCourse::restart(fee : RestartFee, estimateId : String)
+pre RestartCancelledOnly:
+    self.status = CourseStatus::CANCELLED
+pre RestartRequiresReviewedPlan:
+    self.historyReviewed and self.services->notEmpty() and
+    not self.agreedEstimate.oclIsUndefined()
+pre NewRestartEvent:
+    self.restartFees->forAll(f | f.eventId <> fee.eventId)
+post RestartReopensCourse:
+    self.status = CourseStatus::ACTIVE
+post ExactlyOneNewFee:
+    self.restartFees->size() = self.restartFees@pre->size() + 1 and
+    self.restartFees->includes(fee)
+post AdditionalFeeIncluded:
+    self.agreedEstimate.total = self.agreedEstimate@pre.total + fee.amount
+
+context TreatmentCourse::complete(cost : Real, date : Date)
+pre CompleteActiveOnly:
+    self.status = CourseStatus::ACTIVE
+pre NoPendingAmendment:
+    self.pendingChange.oclIsUndefined()
+pre NonNegativeCost:
+    cost >= 0
+pre WholePennies:
+    cost * 100 = (cost * 100).floor()
+pre ValidCompletionDate:
+    not date.isBefore(self.startDate)
+post RecordCompletion:
+    self.status = CourseStatus::COMPLETED and
+    self.finalCost = cost and self.actualEnd = date
+
+context CostEstimate
+inv EstimateMatchesItems:
+    self.total = self.services->collect(s | s.agreedFee())->sum() + self.restartFees
+inv NonNegativeTotal:
+    self.total >= 0
+
+context PaymentResult
+inv SettlementWithinAmountDue:
+    self.amountDue >= 0 and self.amountSettled >= 0 and
+    self.amountSettled <= self.amountDue
+
+context CoverageDecision
+inv CoverageNotGreaterThanServiceAmount:
+    self.serviceAmount >= 0 and self.coveredAmount >= 0 and
+    self.coveredAmount <= self.serviceAmount and self.surcharge >= 0

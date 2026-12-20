@@ -1,0 +1,74 @@
+package lhmmanagetreatment;
+
+import org.junit.jupiter.api.Test;
+
+class TreatmentCourseTest {
+    @Test void newCourseIsDraft() { ScenarioChecks.newCourseIsDraft(); }
+    @Test void creationRequiresRegisteredClient() { ScenarioChecks.creationRequiresRegisteredClient(); }
+    @Test void creationRequiresContactPractitioner() { ScenarioChecks.creationRequiresContactPractitioner(); }
+    @Test void duplicateCourseIdRejected() { ScenarioChecks.duplicateCourseIdRejected(); }
+    @Test void invalidDateRangeRejected() { ScenarioChecks.invalidDateRangeRejected(); }
+    @Test void emptyServiceEstimateRejected() { ScenarioChecks.emptyServiceEstimateRejected(); }
+    @Test void negativeServiceFeeRejected() { ScenarioChecks.negativeServiceFeeRejected(); }
+    @Test void duplicateServiceIdRejected() { ScenarioChecks.duplicateServiceIdRejected(); }
+    @Test void allergyRequiresAcknowledgement() { ScenarioChecks.allergyRequiresAcknowledgement(); }
+    @Test void outageBlocksActivation() { ScenarioChecks.outageBlocksActivation(); }
+    @Test void recoveredHistoryEnablesActivation() { ScenarioChecks.recoveredHistoryEnablesActivation(); }
+    @Test void draftCannotActivateWithoutReview() { ScenarioChecks.draftCannotActivateWithoutReview(); }
+    @Test void draftCannotActivateWithoutEstimate() { ScenarioChecks.draftCannotActivateWithoutEstimate(); }
+    @Test void validApprovalActivatesCourse() { ScenarioChecks.validApprovalActivatesCourse(); }
+    @Test void declineLeavesDraftAndRetainsEstimate() { ScenarioChecks.declineLeavesDraftAndRetainsEstimate(); }
+    @Test void wrongClientCannotApprove() { ScenarioChecks.wrongClientCannotApprove(); }
+    @Test void draftEditInvalidatesPendingEstimate() { ScenarioChecks.draftEditInvalidatesPendingEstimate(); }
+    @Test void itemisedEstimateIncludesProceduresAndVaccinations() { ScenarioChecks.itemisedEstimateIncludesProceduresAndVaccinations(); }
+    @Test void duplicateAssignmentRejected() { ScenarioChecks.duplicateAssignmentRejected(); }
+    @Test void specialtyMismatchRejected() { ScenarioChecks.specialtyMismatchRejected(); }
+    @Test void assignedSpecialistCanRecordProgress() { ScenarioChecks.assignedSpecialistCanRecordProgress(); }
+    @Test void unauthorisedChangeRejected() { ScenarioChecks.unauthorisedChangeRejected(); }
+    @Test void clientMayRequestButNotApplyChange() { ScenarioChecks.clientMayRequestButNotApplyChange(); }
+    @Test void unchangedCostAmendmentApplies() { ScenarioChecks.unchangedCostAmendmentApplies(); }
+    @Test void changedCostWaitsForAgreement() { ScenarioChecks.changedCostWaitsForAgreement(); }
+    @Test void rejectedChangeLeavesAgreedPlan() { ScenarioChecks.rejectedChangeLeavesAgreedPlan(); }
+    @Test void acceptedChangeAppliesNewPlan() { ScenarioChecks.acceptedChangeAppliesNewPlan(); }
+    @Test void blankReasonRejected() { ScenarioChecks.blankReasonRejected(); }
+    @Test void noOpAmendmentRejected() { ScenarioChecks.noOpAmendmentRejected(); }
+    @Test void staleVersionRejected() { ScenarioChecks.staleVersionRejected(); }
+    @Test void competingWritesOneWinner() { ScenarioChecks.competingWritesOneWinner(); }
+    @Test void draftCannotCancel() { ScenarioChecks.draftCannotCancel(); }
+    @Test void cancelKeepsHistoryAndRejectedPendingAmendment() { ScenarioChecks.cancelKeepsHistoryAndRejectedPendingAmendment(); }
+    @Test void activeCannotRestart() { ScenarioChecks.activeCannotRestart(); }
+    @Test void restartFeeChargedOncePerEvent() { ScenarioChecks.restartFeeChargedOncePerEvent(); }
+    @Test void restartRequiresRightClient() { ScenarioChecks.restartRequiresRightClient(); }
+    @Test void completeStoresFinalCostAndDate() { ScenarioChecks.completeStoresFinalCostAndDate(); }
+    @Test void completionRejectsNegativeCostAndEarlyDate() { ScenarioChecks.completionRejectsNegativeCostAndEarlyDate(); }
+    @Test void pendingAmendmentBlocksCompletion() { ScenarioChecks.pendingAmendmentBlocksCompletion(); }
+    @Test void bridgeAllChargeTypesClientAndInsurance() { ScenarioChecks.bridgeAllChargeTypesClientAndInsurance(); }
+    @Test void insuranceCalculatesBalanceAndSurcharge() { ScenarioChecks.insuranceCalculatesBalanceAndSurcharge(); }
+    @Test void policyOwnershipAndActiveChecked() { ScenarioChecks.policyOwnershipAndActiveChecked(); }
+    @Test void insuranceSurchargeRequiresConsent() { ScenarioChecks.insuranceSurchargeRequiresConsent(); }
+    @Test void duplicateSettlementRejected() { ScenarioChecks.duplicateSettlementRejected(); }
+    @Test void billedServiceCannotBeRepriced() { ScenarioChecks.billedServiceCannotBeRepriced(); }
+    @Test void restartFeeCanBeSettledSeparately() { ScenarioChecks.restartFeeCanBeSettledSeparately(); }
+    @Test void managementListingRestrictedAndFiltered() { ScenarioChecks.managementListingRestrictedAndFiltered(); }
+    @Test void collectionsCannotBeModifiedExternally() { ScenarioChecks.collectionsCannotBeModifiedExternally(); }
+    @Test void noReadForUnassignedPractitioner() { ScenarioChecks.noReadForUnassignedPractitioner(); }
+    @Test void auditRecordsActorTimeAndVersion() { ScenarioChecks.auditRecordsActorTimeAndVersion(); }
+    @Test void duplicatePaymentIdAcrossServicesRejected() { ScenarioChecks.duplicatePaymentIdAcrossServicesRejected(); }
+    @Test void pendingAmendmentBlocksSettlement() { ScenarioChecks.pendingAmendmentBlocksSettlement(); }
+    @Test void paymentCannotExceedDue() { ScenarioChecks.paymentCannotExceedDue(); }
+    @Test void policyRateOutsideUnitIntervalRejected() { ScenarioChecks.policyRateOutsideUnitIntervalRejected(); }
+    @Test void amendmentCannotRemoveAllServices() { ScenarioChecks.amendmentCannotRemoveAllServices(); }
+    @Test void reviewResetsOnHistoryRefresh() { ScenarioChecks.reviewResetsOnHistoryRefresh(); }
+    @Test void noPaymentForDraftCourse() { ScenarioChecks.noPaymentForDraftCourse(); }
+    @Test void completionRejectsDraft() { ScenarioChecks.completionRejectsDraft(); }
+    @Test void completionRejectsFractionOfPenny() { ScenarioChecks.completionRejectsFractionOfPenny(); }
+    @Test void staleDraftApprovalRejected() { ScenarioChecks.staleDraftApprovalRejected(); }
+    @Test void staleDraftRejectionCannotRejectNewEstimate() { ScenarioChecks.staleDraftRejectionCannotRejectNewEstimate(); }
+    @Test void staleAmendmentDecisionCannotAcceptNewProposal() { ScenarioChecks.staleAmendmentDecisionCannotAcceptNewProposal(); }
+    @Test void bridgePricesMatchEstimateForAllServices() { ScenarioChecks.bridgePricesMatchEstimateForAllServices(); }
+    @Test void enteredFeesRequireWholePennies() { ScenarioChecks.enteredFeesRequireWholePennies(); }
+    @Test void derivedInsuranceAmountsRoundToPennies() { ScenarioChecks.derivedInsuranceAmountsRoundToPennies(); }
+    @Test void coverageDecisionContainsServiceType() { ScenarioChecks.coverageDecisionContainsServiceType(); }
+    @Test void insuranceSettlementPassesServiceTypeToAdapter() { ScenarioChecks.insuranceSettlementPassesServiceTypeToAdapter(); }
+    @Test void insuranceRejectsMismatchedCoverageDecision() { ScenarioChecks.insuranceRejectsMismatchedCoverageDecision(); }
+}
